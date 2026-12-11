@@ -1,0 +1,86 @@
+test_causal_chunk_attention_handles_partial_and_full_masked_pages (test_attention_kv_cache.TestAttentionAndPagedKVCache.test_causal_chunk_attention_handles_partial_and_full_masked_pages) ... ok
+test_constant_o1_onchip_kv_sram_footprint_across_context_lengths (test_attention_kv_cache.TestAttentionAndPagedKVCache.test_constant_o1_onchip_kv_sram_footprint_across_context_lengths) ... ok
+test_decode_batch1_attention_o0_and_o2_match_fp64_reference (test_attention_kv_cache.TestAttentionAndPagedKVCache.test_decode_batch1_attention_o0_and_o2_match_fp64_reference) ... ok
+test_non_contiguous_page_table_achieves_tccd_s_burst (test_attention_kv_cache.TestAttentionAndPagedKVCache.test_non_contiguous_page_table_achieves_tccd_s_burst) ... ok
+test_4d_building_blocks_cycle_accurate_cluster_verification (test_auto_parallel_4d.TestAutoParallel4DParetoPlanner.test_4d_building_blocks_cycle_accurate_cluster_verification)
+Verify scaled 4D building blocks (`CP` Latent-Space MLA Ring, `TP × PP` Rail-Striped Pod, ... ok
+test_4d_search_space_oom_pruning_and_exact_pareto_non_domination (test_auto_parallel_4d.TestAutoParallel4DParetoPlanner.test_4d_search_space_oom_pruning_and_exact_pareto_non_domination)
+Verify exhaustive 4D `(TP, PP, CP, EP)` enumeration on the 64-LPU 2-Rack Pod: ... ok
+test_dense_128k_long_context_model_auto_constrains_ep1_and_high_cp (test_auto_parallel_4d.TestAutoParallel4DParetoPlanner.test_dense_128k_long_context_model_auto_constrains_ep1_and_high_cp)
+On a pure Dense 128K Long-Context LLM (`num_routed_experts = 0`), the 4D planner must automatically ... ok
+test_hierarchy_aligned_4d_slashes_cross_rack_optical_bytes_and_tco (test_auto_parallel_4d.TestAutoParallel4DParetoPlanner.test_hierarchy_aligned_4d_slashes_cross_rack_optical_bytes_and_tco)
+Verify Rack-Aligned 4D plan (`TP=8` intra-board × `CP=4` intra-rack × `EP=32` intra-rack × `PP=2` cross-rack ... ok
+test_bandwidth_optimal_reduce_scatter_allgather_saves_4x_c2c_bytes_at_tp8 (test_c2c_tensor_parallel.TestC2CAndTensorParallel.test_bandwidth_optimal_reduce_scatter_allgather_saves_4x_c2c_bytes_at_tp8) ... ok
+test_compute_communication_overlap_beats_blocking_allreduce (test_c2c_tensor_parallel.TestC2CAndTensorParallel.test_compute_communication_overlap_beats_blocking_allreduce) ... ok
+test_tp4_fp8_quantized_cluster_and_perfetto_export (test_c2c_tensor_parallel.TestC2CAndTensorParallel.test_tp4_fp8_quantized_cluster_and_perfetto_export) ... ok
+test_tp_1_2_4_8_strong_scaling_and_exact_fp64_equivalence (test_c2c_tensor_parallel.TestC2CAndTensorParallel.test_tp_1_2_4_8_strong_scaling_and_exact_fp64_equivalence) ... ok
+test_zero_fifo_c2c_empty_rx_and_dropped_packet_hazards (test_c2c_tensor_parallel.TestC2CAndTensorParallel.test_zero_fifo_c2c_empty_rx_and_dropped_packet_hazards) ... ok
+test_causal_prefill_256_benchmark_speedup (test_context_parallel_mla.TestContextParallelRingStripedMLA.test_causal_prefill_256_benchmark_speedup)
+At `Seq = 256` (`32` pages, `CP = 4`), `Striped-Ring` achieves > 2.75x over `CP = 1` and > 1.35x over `Block-Ring`. ... ok
+test_cp_decode_strong_and_weak_scaling_benchmarks (test_context_parallel_mla.TestContextParallelRingStripedMLA.test_cp_decode_strong_and_weak_scaling_benchmarks)
+Verify `Seq = 1024` strong scaling across `CP = 1..8` achieves > 4.8x self-speedup (> 15x vs single-card GQA-4 BF16), ... ok
+test_cp_mla_decode_1_2_4_8_exact_fp64_and_latent_c2c_saving (test_context_parallel_mla.TestContextParallelRingStripedMLA.test_cp_mla_decode_1_2_4_8_exact_fp64_and_latent_c2c_saving)
+Across `CP = 1, 2, 4, 8` lockstep LPUs, MLA Latent-Space C2C Online LogSumExp (`(m, l, u_lat)`) ... ok
+test_striped_ring_beats_block_ring_causal_prefill_and_matches_fp64 (test_context_parallel_mla.TestContextParallelRingStripedMLA.test_striped_ring_beats_block_ring_causal_prefill_and_matches_fp64)
+On `CP = 4` lockstep LPUs running Causal MLA Prefill (`Seq = 128`, `16` pages), both `block_ring` ... ok
+test_bank_group_interleaved_burst_achieves_tccd_s (test_ddr7_timing.TestDDR7TimingModel.test_bank_group_interleaved_burst_achieves_tccd_s) ... ok
+test_refpb_refresh_window_violation_detected (test_ddr7_timing.TestDDR7TimingModel.test_refpb_refresh_window_violation_detected) ... ok
+test_same_bank_different_row_trc_conflict_detected (test_ddr7_timing.TestDDR7TimingModel.test_same_bank_different_row_trc_conflict_detected) ... ok
+test_decode_batch1_o2_beats_o0_and_matches_numpy (test_end_to_end_compiler.TestEndToEndCompilerAndChip.test_decode_batch1_o2_beats_o0_and_matches_numpy) ... ok
+test_microbatch_batch8_o2_and_perfetto_export (test_end_to_end_compiler.TestEndToEndCompilerAndChip.test_microbatch_batch8_o2_and_perfetto_export) ... ok
+test_mha_gqa2_gqa4_gqa8_arithmetic_intensity_and_speedup_scaling (test_gqa_attention.TestGroupedQueryAttention.test_mha_gqa2_gqa4_gqa8_arithmetic_intensity_and_speedup_scaling) ... ok
+test_multi_token_causal_gqa_preserves_per_token_masking (test_gqa_attention.TestGroupedQueryAttention.test_multi_token_causal_gqa_preserves_per_token_masking) ... ok
+test_oversized_batch_times_group_subchunking (test_gqa_attention.TestGroupedQueryAttention.test_oversized_batch_times_group_subchunking) ... ok
+test_query_group_folding_compiler_pass_beats_unfolded_gqa (test_gqa_attention.TestGroupedQueryAttention.test_query_group_folding_compiler_pass_beats_unfolded_gqa) ... ok
+test_2d_hybrid_all_factorizations_exact_fp64_and_pod_optimality (test_hybrid_2d_and_moe.TestHybrid2DAndMoEAllToAll.test_2d_hybrid_all_factorizations_exact_fp64_and_pod_optimality)
+On an 8-LPU 2-Board Hierarchical Pod (4 LPUs/board, intra_hop=8 cyc, inter_hop=160 cyc), ... ok
+test_moe_exact_sparse_vs_capacity_padded_fp64_and_inactive_ddr7_skipping (test_hybrid_2d_and_moe.TestHybrid2DAndMoEAllToAll.test_moe_exact_sparse_vs_capacity_padded_fp64_and_inactive_ddr7_skipping)
+Both `exact_sparse_alltoall` and `capacity_padded_static` must match `numpy_moe_reference` to < 1e-10 in FP64; ... ok
+test_moe_fp8_quantized_online_dequant_and_perfetto_trace (test_hybrid_2d_and_moe.TestHybrid2DAndMoEAllToAll.test_moe_fp8_quantized_online_dequant_and_perfetto_trace)
+FP8_E4M3 quantized MoE experts + fused VXM router gate scaling + C2C RECV_ACC combine achieves > 0.995 CosSim. ... ok
+test_rail_striped_optical_handoff_saves_4x_inter_rack_bytes (test_hybrid_2d_and_moe.TestHybrid2DAndMoEAllToAll.test_rail_striped_optical_handoff_saves_4x_inter_rack_bytes)
+Rail-Striped cross-rack activation handoff on TP=4 × PP=2 cuts inter-rack optical C2C bytes by exact 4.0x! ... ok
+test_long_context_gqa_vs_mla_cycle_speedup_and_tco_reduction (test_mla_latent_attention.TestMultiHeadLatentAttention.test_long_context_gqa_vs_mla_cycle_speedup_and_tco_reduction)
+At Long Context (`Seq = 512`, `341 GB/s` PCIe GDDR7 card bandwidth, 32-Layer LLM TCO scale), ... ok
+test_mla_absorbed_vs_unabsorbed_exact_fp64_equivalence_and_o1_sram (test_mla_latent_attention.TestMultiHeadLatentAttention.test_mla_absorbed_vs_unabsorbed_exact_fp64_equivalence_and_o1_sram)
+Matrix-Absorbed MLA (`absorb_matrices=True`) and Unabsorbed Explicit-Decompression MLA ... ok
+test_mla_composes_with_speculative_tree8_bitmask_zero_sibling_leakage (test_mla_latent_attention.TestMultiHeadLatentAttention.test_mla_composes_with_speculative_tree8_bitmask_zero_sibling_leakage)
+Verify Matrix-Absorbed MLA composes seamlessly with Hardware 8-bit `tree_bitmask` (`EAGLE-Tree-8`), ... ok
+test_mla_single_fetch_kv_compression_and_fp8_int8_online_dequant (test_mla_latent_attention.TestMultiHeadLatentAttention.test_mla_single_fetch_kv_compression_and_fp8_int8_online_dequant)
+On matched 8-head geometry (`H_q=8, D_qk=24 [16+8], D_v=24, Seq=128`), Absorbed MLA (`Dc=16, Dr=8`) ... ok
+test_pd_disaggregation_eliminates_colocated_tpot_tail_spike (test_pd_disaggregation.TestPrefillDecodeDisaggregation.test_pd_disaggregation_eliminates_colocated_tpot_tail_spike)
+Under concurrent Prefill (Seq=64) + Decode stream, PD Disaggregation must eliminate Colocated ... ok
+test_zero_fifo_c2c_kv_cache_migration_fp64_and_2x_fp8_compression (test_pd_disaggregation.TestPrefillDecodeDisaggregation.test_zero_fifo_c2c_kv_cache_migration_fp64_and_2x_fp8_compression)
+Zero-FIFO C2C KV-Cache page transfer from Rank 0 (Prefill) -> Rank 1 (Decode) must deliver exact FP64 ... ok
+test_1f1b_fp8_and_int8_quantized_pipeline_fidelity (test_pipeline_parallel.TestPipelineParallelAndFrontier.test_1f1b_fp8_and_int8_quantized_pipeline_fidelity)
+4-layer 1F1B under FP8_E4M3 (3-bit mantissa, 12 chained GEMMs) & INT8 weights preserves strong fidelity. ... ok
+test_1f1b_vs_gpipe_exact_analytical_gradients_and_sram_memory_saving (test_pipeline_parallel.TestPipelineParallelAndFrontier.test_1f1b_vs_gpipe_exact_analytical_gradients_and_sram_memory_saving)
+Both 1F1B and GPipe (PP=4, M=8) must match exact analytical SwiGLU backpropagation (`dX0`) to < 1e-10, ... ok
+test_multilayer_inference_pipeline_pp1_pp2_pp4_exact_fp64 (test_pipeline_parallel.TestPipelineParallelAndFrontier.test_multilayer_inference_pipeline_pp1_pp2_pp4_exact_fp64)
+PP=1, 2, 4 streaming micro-batch inference must match 4-layer NumPy FP64 reference to < 1e-10. ... ok
+test_tp4_vs_pp4_hop_latency_crossover_frontier (test_pipeline_parallel.TestPipelineParallelAndFrontier.test_tp4_vs_pp4_hop_latency_crossover_frontier)
+At ultra-low C2C hop latency (4 cycles), TP=4 beats PP=4 on M=1 single-request latency; ... ok
+test_ddr7_bandwidth_ridge_point_transition (test_quantization_and_knee.TestQuantizationAndDDR7BandwidthKnee.test_ddr7_bandwidth_ridge_point_transition) ... ok
+test_fp8_e4m3_and_int8_codec_fidelity (test_quantization_and_knee.TestQuantizationAndDDR7BandwidthKnee.test_fp8_e4m3_and_int8_codec_fidelity) ... ok
+test_sxm_online_dequant_swiglu_and_gqa_accuracy_and_2x_ai (test_quantization_and_knee.TestQuantizationAndDDR7BandwidthKnee.test_sxm_online_dequant_swiglu_and_gqa_accuracy_and_2x_ai) ... ok
+test_vxm_post_gemv_int8_x_int8_online_dequantization (test_quantization_and_knee.TestQuantizationAndDDR7BandwidthKnee.test_vxm_post_gemv_int8_x_int8_online_dequantization) ... ok
+test_arithmetic_intensity_jump_and_energy_tco_reduction (test_speculative_and_tco.TestSpeculativeTreeAndEnergyTCO.test_arithmetic_intensity_jump_and_energy_tco_reduction)
+Speculative Tree-8 must boost FFN Arithmetic Intensity by exact 8.0x (16.0x with FP8), ... ok
+test_specinfer_lossless_tree_rejection_sampling_and_branch_advantage (test_speculative_and_tco.TestSpeculativeTreeAndEnergyTCO.test_specinfer_lossless_tree_rejection_sampling_and_branch_advantage)
+Verify multi-branch EAGLE-8 tree yields strictly higher expected accepted tokens than linear Chain-4, ... ok
+test_tree_masked_gqa_exact_fp64_and_sibling_branch_isolation (test_speculative_and_tco.TestSpeculativeTreeAndEnergyTCO.test_tree_masked_gqa_exact_fp64_and_sibling_branch_isolation)
+Hardware 8-bit `tree_bitmask` in VXM:ONLINE_SOFTMAX must match `numpy_gqa_reference` to < 1e-10 in FP64, ... ok
+test_exact_two_hop_arrival_succeeds (test_stream_hazards.TestStreamAndSRAMHazards.test_exact_two_hop_arrival_succeeds) ... ok
+test_one_cycle_premature_stream_read_raises (test_stream_hazards.TestStreamAndSRAMHazards.test_one_cycle_premature_stream_read_raises) ... ok
+test_sram_stale_or_wrong_tag_raises (test_stream_hazards.TestStreamAndSRAMHazards.test_sram_stale_or_wrong_tag_raises) ... ok
+test_stream_rear_end_collision_raises (test_stream_hazards.TestStreamAndSRAMHazards.test_stream_rear_end_collision_raises) ... ok
+test_unconsumed_stream_overflow_raises (test_stream_hazards.TestStreamAndSRAMHazards.test_unconsumed_stream_overflow_raises) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 51.369s
+
+OK
+
+real	0m51,513s
+user	0m53,595s
+sys	0m0,236s

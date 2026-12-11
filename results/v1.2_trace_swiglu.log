@@ -1,0 +1,9 @@
+Spatial Pipeline Gantt (Cycles 594..673):
+Legend: [DMA] I/W/B | [MEM] R/W | [SXM] i/T/d/D | [MXM] L/M/o | [VXM] A/S/l/b/g/P/U/N | [C2C] T=Send P=Pack2Send F=RecvAccFwd R=RecvAcc W/U=RecvWrite
+Cycle(594..673):  9    0    0    1    1    2    2    3    3    4    4    5    5    6    6    7   
+DMA            : .......WBWWWWWW........WWWBWWWW........WWWWWBWW..........WWWWWBWW..........WWWWW
+MEM0           : RRRRRRRRRRRRRRRRRRRRRRR........RRRRRRRR..........RRRRRRRR..........RRRRRRRR.....
+SXM            : ........ii........iiiiiiTTTTTTTTiiiiiiii..TTTTTTTTiiiiiiii..TTTTTTTTiiiiiiii..TT
+MXM            : MMMLLLLLL..MMMMMMMMoo....LLLLLLLL..MMMMMMMMLLLLLLLL..MMMMMMMMLLLLLLLL..MMMMMMMML
+VXM            : AAAAAA........AAAAAAAASSSSSSSS........AAAAAAAA..........AAAAAAAA..........AAAAAA
+MEM1           : .......................WWWWWWWW..RRRRRRRR..........RRRRRRRR..........RRRRRRRR...

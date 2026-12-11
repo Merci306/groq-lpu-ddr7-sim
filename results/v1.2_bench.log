@@ -1,0 +1,94 @@
+==================================================================================================================================================
+ Groq-Style LPU + Tier-2 DDR7 + 4D Auto-Parallel (TPxPPxCPxEP) Pareto Planner + MLA + Speculative Tree Suite (v1.2)
+==================================================================================================================================================
+
+[1] MHA vs GQA Roofline & Quantization Comparison (Batch=1, H_q=8 Heads, KV=64, D_head=16 -> 32,768 FLOPs)
+  MHA   (8Q:8KV, G=1) | BF16     | -O2 Prefetch             |  3629 cyc |  32768B | AI= 1.00 F/B | CosSim=0.999999
+  GQA-4 (8Q:2KV, G=4) | BF16     | -O2 + Query-Group Folding |  1052 cyc |   8192B | AI= 4.00 F/B | CosSim=0.999999
+  GQA-4 (8Q:2KV, G=4) | FP8_E4M3 | -O2 + Folding + SXM Dequant |  1023 cyc |   4096B | AI= 8.00 F/B | CosSim=0.999750
+  GQA-8 (8Q:1KV, G=8) | FP8_E4M3 | -O2 + Folding + SXM Dequant |   661 cyc |   2048B | AI=16.00 F/B | CosSim=0.999816
+
+[2] BF16 vs FP8_E4M3 Off-Chip DDR7 Bandwidth Ridge-Point Sweep [GQA-4 (8Q:2KV), Batch=1, KV=64]
+  BW= 2048 GB/s | BF16=1112c vs FP8=1033c (1.08x) | Compute / On-Chip Stream Bound
+  BW= 1024 GB/s | BF16=1157c vs FP8=1023c (1.13x) | BF16 Ridge Knee (FP8 Still Compute-Bound)
+  BW=  683 GB/s | BF16=1248c vs FP8=1046c (1.19x) | BF16 Ridge Knee (FP8 Still Compute-Bound)
+  BW=  512 GB/s | BF16=1426c vs FP8=1050c (1.36x) | BF16 Ridge Knee (FP8 Still Compute-Bound)
+  BW=  341 GB/s | BF16=1744c vs FP8=1146c (1.52x) | DDR7 Memory-Bandwidth Bound
+  BW=  256 GB/s | BF16=2276c vs FP8=1297c (1.75x) | DDR7 Memory-Bandwidth Bound
+
+[3] Multi-Chip C2C Tensor Parallel Strong Scaling [SwiGLU K=32, N=64, D=64 | Hop=12 cyc]
+  TP=1 (bf16    ) | 1849 cyc (1.00x) | DDR7/Chip=16384B | ExposedC2C= 0c
+  TP=2 (bf16    ) |  955 cyc (1.94x) | DDR7/Chip= 8192B | ExposedC2C=13c
+  TP=4 (bf16    ) |  528 cyc (3.50x) | DDR7/Chip= 4096B | ExposedC2C=37c
+  TP=8 (bf16    ) |  376 cyc (4.92x) | DDR7/Chip= 2048B | ExposedC2C=85c
+  TP=8 (fp8_e4m3) |  347 cyc (5.33x) | DDR7/Chip= 1024B | ExposedC2C=85c
+
+[4] PP=4 (M=12) Lockstep 1F1B vs GPipe: Stage0 ActSRAM 96 -> 32 slots (3.0x saving), Cluster 384 -> 80 slots (4.8x saving)
+[5] PD Disaggregation (2-LPU, Seq=64): MaxTPOT 5034c -> 1478c (3.41x relief, 0 SLA violations, FP8 C2C KV=4096B)
+
+[6] 2D Hybrid Parallelism (Intra-Board TP x Inter-Rack PP) [8-LPU 2-Board Pod: Intra=8c, Inter-Rack=160c, 8 Layers, M=8]
+  Pure TP=8 x PP=1 (Cross-Rack Ring Every Layer)       | 1stMB=4070c | Tput= 272.8 tok/Mc | OpticalC2C=57344B
+  Pure TP=1 x PP=8 (8-Stage Deep Pipeline)             | 1stMB=9831c | Tput= 438.8 tok/Mc | OpticalC2C=  512B
+  2D Hybrid TP=2 x PP=4 (Sub-Board TP + 4-Stage PP)    | 1stMB=5088c | Tput= 593.1 tok/Mc | OpticalC2C=  512B
+  2D Hybrid TP=4 x PP=2 (Board-Aligned, Unstriped)     | 1stMB=2797c | Tput= 678.5 tok/Mc | OpticalC2C= 2048B
+  2D Hybrid TP=4 x PP=2 (Board-Aligned + Rail-Striped) | 1stMB=2821c | Tput= 677.6 tok/Mc | OpticalC2C=  512B
+
+[7] MoE Deterministic C2C All-to-All & Inactive-Expert DDR7 Skip [EP=4, E=8 Experts, Top-2]
+  Balanced Top-2 | Static Capacity-Padded | BF16    |  782 cyc | Active=8/8 | DDR7=24576B | C2C=1024B
+  Balanced Top-2 | Exact Sparse All-to-All | BF16   |  782 cyc | Active=8/8 | DDR7=24576B | C2C=1024B
+  Hot-Skew Top-2 | Static Capacity-Padded | BF16    | 1741 cyc | Active=2/8 | DDR7=49152B | C2C=5760B
+  Hot-Skew Top-2 | Exact Sparse + DDR7 Skip | BF16  | 1693 cyc | Active=2/8 | DDR7=12288B | C2C=1152B
+  Hot-Skew Top-2 | Exact Sparse + DDR7 Skip | FP8   | 1616 cyc | Active=2/8 | DDR7= 6144B | C2C=1152B
+
+[8] Speculative Tree-Masked Parallel Verification & Energy/TCO Roofline Jump [Prefix=24, AcceptProb alpha=0.78, 32-Layer Scale]
+Decoding Strategy & Precision                    | StepCyc | E[tau] | EffCyc/Tok | Speedup |  Layer AI |  mJ/Tok | DDR7 E% | $/1M Tok
+------------------------------------------------------------------------------------------------------------------------------------------
+Autoregressive B=1  | BF16     | No Draft        |   7741c |   1.00 |    7741.0c |   1.00x |  1.04 F/B |   34.4 |   58.4% |  $ 0.080
+Autoregressive B=1  | FP8_E4M3 | SXM Dequant     |   5550c |   1.00 |    5550.0c |   1.39x |  2.09 F/B |   21.0 |   47.8% |  $ 0.057
+Speculative Chain-4 | BF16     | Linear Draft    |   7915c |   2.86 |    2764.6c |   2.80x |  4.20 F/B |   13.1 |   53.6% |  $ 0.029
+Speculative Tree-8  | BF16     | 8-Bit TreeMask  |   9103c |   3.67 |    2478.8c |   3.12x |  7.82 F/B |   12.2 |   48.3% |  $ 0.026
+Speculative Tree-8  | FP8_E4M3 | TreeMask + FP8  |   7996c |   3.67 |    2177.3c |   3.56x | 15.63 F/B |    8.3 |   35.3% |  $ 0.022
+
+[9] Long-Context GQA-4 vs MLA (Matrix Absorption + Off-Chip DDR7 Low-Rank Latent KV) [B=1, H_q=8, D_qk=24, D_v=24 | 341 GB/s DDR7]
+ Seq | Architecture & Precision                 | KV B/Tok |   Attn AI |  AttnCyc | AttnSpd | LayerCyc |  mJ/Tok | $/1M Tok
+----------------------------------------------------------------------------------------------------------------------------------------------
+  64 | GQA-4 (8Q:2KV)       | BF16              |    192 B |  4.00 F/B |    2681c |   1.00x |    6085c |   22.1 |  $ 0.063
+  64 | GQA-4 (8Q:2KV)       | FP8_E4M3          |     96 B |  8.00 F/B |    1687c |   1.59x |    3767c |   13.0 |  $ 0.039
+  64 | MLA Absorbed (Dc=16) | BF16              |     48 B | 16.00 F/B |    1564c |   1.71x |    4968c |   17.0 |  $ 0.051
+  64 | MLA Absorbed (Dc=16) | FP8_E4M3          |     24 B | 32.00 F/B |    1564c |   1.71x |    3644c |   11.1 |  $ 0.037
+ 128 | GQA-4 (8Q:2KV)       | BF16              |    192 B |  4.00 F/B |    5229c |   1.00x |    8633c |   31.9 |  $ 0.089
+ 128 | GQA-4 (8Q:2KV)       | FP8_E4M3          |     96 B |  8.00 F/B |    3351c |   1.56x |    5431c |   18.9 |  $ 0.056
+ 128 | MLA Absorbed (Dc=16) | BF16              |     48 B | 16.00 F/B |    2348c |   2.23x |    5752c |   20.2 |  $ 0.059
+ 128 | MLA Absorbed (Dc=16) | FP8_E4M3          |     24 B | 32.00 F/B |    2348c |   2.23x |    4428c |   13.6 |  $ 0.045
+ 256 | GQA-4 (8Q:2KV)       | BF16              |    192 B |  4.00 F/B |   10693c |   1.00x |   14097c |   51.9 |  $ 0.145
+ 256 | GQA-4 (8Q:2KV)       | FP8_E4M3          |     96 B |  8.00 F/B |    6695c |   1.60x |    8775c |   30.7 |  $ 0.090
+ 256 | MLA Absorbed (Dc=16) | BF16              |     48 B | 16.00 F/B |    3916c |   2.73x |    7320c |   26.7 |  $ 0.075
+ 256 | MLA Absorbed (Dc=16) | FP8_E4M3          |     24 B | 32.00 F/B |    3916c |   2.73x |    5996c |   18.6 |  $ 0.062
+ 512 | GQA-4 (8Q:2KV)       | BF16              |    192 B |  4.00 F/B |   20682c |   1.00x |   24086c |   90.6 |  $ 0.248
+ 512 | GQA-4 (8Q:2KV)       | FP8_E4M3          |     96 B |  8.00 F/B |   13237c |   1.56x |   15317c |   54.2 |  $ 0.157
+ 512 | MLA Absorbed (Dc=16) | BF16              |     48 B | 16.00 F/B |    7052c |   2.93x |   10456c |   39.6 |  $ 0.108
+ 512 | MLA Absorbed (Dc=16) | FP8_E4M3          |     24 B | 32.00 F/B |    7052c |   2.93x |    9132c |   28.5 |  $ 0.094
+
+[10] Multi-Chip Context Parallel Decode [Seq=1024, CP=1..8] & Striped Causal Prefill [Seq=256, CP=4]
+  Decode CP=1 (1024 tok/c) | GQA4_BF16=41694c | MLA_FP8=13337c (1.00x self, 3.13x vs GQA_CP1) | DDR7/c=24576B | C2C=    0B
+  Decode CP=2 ( 512 tok/c) | GQA4_BF16=20971c | MLA_FP8= 7167c (1.86x self, 5.82x vs GQA_CP1) | DDR7/c=12288B | C2C=  576B
+  Decode CP=4 ( 256 tok/c) | GQA4_BF16=10639c | MLA_FP8= 4093c (3.26x self, 10.19x vs GQA_CP1) | DDR7/c= 6144B | C2C= 3456B
+  Decode CP=8 ( 128 tok/c) | GQA4_BF16= 5685c | MLA_FP8= 2649c (5.03x self, 15.74x vs GQA_CP1) | DDR7/c= 3072B | C2C=16128B
+  Prefill Single-Card Causal MLA (CP=1)  | 60461c (1.00x) | Pairs=[528]              | Imbalance=1.00x
+  Prefill Contiguous Block-Ring  (CP=4)  | 29401c (2.06x) | Pairs=[228, 164, 100, 36] | Imbalance=1.73x
+  Prefill Striped Attention Ring (CP=4)  | 21193c (2.85x) | Pairs=[144, 136, 128, 120] | Imbalance=1.09x
+
+[11] 4D Hybrid Auto-Parallel Searcher (TP x PP x CP x EP) [64-LPU 2-Rack Hierarchical Pod (2x4x8) | DeepSeek-MoE-320B-32K]
+  Search Space: 1680 enumerated -> 1512 feasible (160 DDR7/SRAM OOM pruned) -> 3 Non-Dominated 3D Pareto Plans!
+Role / Strategy              | 4D Factorization & Compiler Flags                          |  DDR7/c |    TPOT |  Throughput |   OptC2C | $/1M Tok
+--------------------------------------------------------------------------------------------------------------------------------------------------
+1. GQA-4 BF16 No-CP (OOM)    | TP=64×PP=1×CP=1×EP=4(TPm=16) | GQA BF16 | AR1              |  53.8GB |     OOM |      PRUNED |      --- | DDR7_OOM (53.8GB > 32GB)
+2. Naive Cross-Board TP (AR1) | TP=32×PP=2×CP=1×EP=1(TPm=32) | MLA FP8_E4M3 | AR1          |  20.4GB |  6.38ms |    1180.6/s |    640KB |  $17.326
+3. 3D GQA-4 FP8 (No Tree/RS) | TP=8×PP=2×CP=4×EP=8(TPm=4) | GQA FP8_E4M3 | AR1            |   7.8GB |  4.10ms |    1834.1/s |    640KB |  $11.153
+4. Pareto Min-Latency 4D     | TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8        |  11.0GB |  1.01ms |    3943.6/s | 237056KB |  $ 5.189
+5. Pareto Rack-Aligned SLA*  | TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe |   6.1GB |  1.56ms |    4836.7/s |    640KB |  $ 4.232
+6. Pareto Min-TCO/Max-Tput*  | TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe |   3.7GB |  2.72ms |    4947.0/s |    640KB |  $ 4.137
+
+real	0m31,605s
+user	0m33,750s
+sys	0m0,188s
