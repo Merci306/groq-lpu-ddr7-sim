@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  verify-simulator:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Run unit & cycle-hazard test suite
+        run: python -m unittest discover -s tests -v
+      - name: Smoke test CLI benchmark & Perfetto trace export
+        run: |
+          lpu-ddr7-sim bench
+          lpu-ddr7-sim trace --batch 8 --opt 2 --export outputs/ci_trace.json

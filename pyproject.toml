@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "groq-lpu-ddr7-sim"
+version = "1.2.0"
+description = "Deterministic VLIW compiler, cycle-accurate cluster simulator, & 4D Auto-Parallel (TP×PP×CP×EP) Pareto Planner for Groq-style LPU + DDR7 + C2C"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+]
+
+[project.scripts]
+lpu-ddr7-sim = "lpu_ddr7.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
