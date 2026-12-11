@@ -452,7 +452,10 @@ class PipelineParallelCompiler:
         Schedule zero-FIFO P2P C2C vector handoff `src_rank -> dst_rank` as each output row `(t_idx, b)` finishes!
         Returns `(last_tx_cycle, all_rows_ready_on_dst_cycle)`.
         """
-        hop = self.c2c_cfg.hop_latency
+        flit = max(1, getattr(self.c2c_cfg, "flit_cycles", 1))
+        hop = self.c2c_cfg.hop_latency + flit - 1  # == hop_latency when flit_cycles == 1 (legacy)
+        src_rank = next(i for i, s in enumerate(self._states_ref) if s is src_st) if flit > 1 else -1
+        link_busy = self._link_busy.setdefault((src_rank, dst_rank), set()) if flit > 1 else None
         dst_slot_key = dst_bank.lower()
         last_tx = 0
         max_dst_ready = 0
@@ -464,6 +467,11 @@ class PipelineParallelCompiler:
             for b in range(batch_rows):
                 c_tx = max(row_ready_map[(t_idx, b)], dst_buf_free_cycle - hop)
                 while True:
+                    if link_busy is not None:
+                        clash = next((c for c in range(c_tx, c_tx + flit) if c in link_busy), None)
+                        if clash is not None:
+                            c_tx = clash + 1
+                            continue
                     c_rx = c_tx + hop
                     # Avoid C2C port collisions and same-cell SRAM write collisions on both endpoints
                     src_m1 = src_st.scheduler.bundles.get(c_tx, {}).get("mem1")
@@ -485,6 +493,8 @@ class PipelineParallelCompiler:
                             "c2c",
                             C2COp(kind="RECV_WRITE", slot=dst_slot, row=b, bank=dst_bank, tag=dst_tag),
                         )
+                        if link_busy is not None:
+                            link_busy.update(range(c_tx, c_tx + flit))
                         last_tx = max(last_tx, c_tx)
                         max_dst_ready = max(max_dst_ready, c_rx + 1)
                         break
@@ -516,6 +526,8 @@ class PipelineParallelCompiler:
         layers_per_stage = num_layers // p
 
         states, stage_tmaps = self._init_states_and_map_weights(ir, cluster, precision=precision)
+        self._states_ref = states                      # rank lookup for per-directed-link serialization
+        self._link_busy: Dict[Tuple[int, int], Set[int]] = {}
 
         # Allocate SRAM Ping-Pong weights + Stage 0 micro-batch inputs (+ Stage P-1 grad_outputs if Bwd enabled)
         for s in range(p):
@@ -810,7 +822,9 @@ class MultiLayerTensorParallelCompiler:
         n_full = ir.layers[0].w_gate.shape[1]
         n_per_rank = n_full // tp
         n_local_tiles = n_per_rank // w
-        hop = self.c2c_cfg.hop_latency
+        flit = max(1, getattr(self.c2c_cfg, "flit_cycles", 1))
+        hop = self.c2c_cfg.hop_latency + flit - 1  # == hop_latency when flit_cycles == 1 (legacy)
+        link_busy: Set[int] = set()  # r -> r+1 serialization windows (symmetric across ranks)
 
         # Map sharded weights of ALL `L` layers onto each rank's DDR7 & shadow DDR7
         states: List[_ChipTimelineState] = []
@@ -893,6 +907,19 @@ class MultiLayerTensorParallelCompiler:
                         for b in range(batch_rows):
                             t0 = max(out_maps[r][(m_tile, b)] for r in range(tp))
                             while True:
+                                if flit > 1:
+                                    clash = next(
+                                        (
+                                            (c, h)
+                                            for h in range(tp - 1)
+                                            for c in range(t0 + h * hop, t0 + h * hop + flit)
+                                            if c in link_busy
+                                        ),
+                                        None,
+                                    )
+                                    if clash is not None:
+                                        t0 = clash[0] - clash[1] * hop + 1
+                                        continue
                                 ring_ok = all((t0 + h * hop) not in c2c_busy for h in range(tp))
                                 mem1_ok = all(
                                     states[r].scheduler.bundles.get(t0 + h * hop, {}).get("mem1") is None
@@ -905,6 +932,9 @@ class MultiLayerTensorParallelCompiler:
 
                             for h in range(tp):
                                 c2c_busy.add(t0 + h * hop)
+                            if flit > 1:
+                                for h in range(tp - 1):
+                                    link_busy.update(range(t0 + h * hop, t0 + h * hop + flit))
                             for r in range(tp):
                                 states[r].scheduler.set_slot(
                                     t0, "c2c", C2COp(kind="SEND", slot=slot_name, row=b, bank="MEM1")

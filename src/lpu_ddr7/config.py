@@ -49,6 +49,13 @@ class C2CConfig:
     elem_bytes: int = 2                       # Logical BF16 payload bytes per element transferred across C2C
     intra_group_size: Optional[int] = None    # Chips per low-latency board/node island (e.g. 2 or 4)
     inter_hop_latency: Optional[int] = None   # Cross-rack optical C2C hop latency in 1 GHz cycles (e.g. 160)
+    # Link serialization: cycles one W-element flit occupies a directed link (1 = legacy "one vector per cycle").
+    # At W=320 BF16 a flit is 640 B; a 12.2 GB/s Groq link @0.9 GHz moves ~13.6 B/cycle -> ~48 cycles/flit.
+    flit_cycles: int = 1
+
+    def eff_latency(self, src_rank: int, dst_rank: int) -> int:
+        """Cycle distance from SEND issue to RECV (store-and-forward: last byte lands after serialization)."""
+        return self.link_latency(src_rank, dst_rank) + max(1, self.flit_cycles) - 1
 
     def is_inter_group_link(self, src_rank: int, dst_rank: int) -> bool:
         if self.intra_group_size is None or self.intra_group_size <= 0:

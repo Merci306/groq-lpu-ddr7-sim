@@ -126,8 +126,39 @@ class TensorParallelSwiGLUCompiler:
                 tile_row_ready[(m_idx, bnd.mem1.row)] = c + 1
 
         per_rank_c2c: List[Dict[int, C2COp]] = [{} for _ in range(tp)]
-        c2c_busy: Set[int] = set()
-        hop = self.c2c_cfg.hop_latency
+        c2c_busy: Set[int] = set()   # cycles whose C2C VLIW slot is taken (symmetric across ranks)
+        link_busy: Set[int] = set()  # cycles the r -> r+1 link is serializing a flit (symmetric across ranks)
+        flit = max(1, getattr(self.c2c_cfg, "flit_cycles", 1))
+        # Effective SEND->RECV distance; equals hop_latency when flit_cycles == 1 (legacy behaviour).
+        hop = self.c2c_cfg.hop_latency + flit - 1
+
+        def place(t_start: int, n_tx: int) -> int:
+            """Earliest t0 >= t_start whose `tp` C2C slots (t0 + h*hop) are free and whose `n_tx` link
+            serialization windows [t0 + h*hop, t0 + h*hop + flit) do not overlap earlier flits; reserves them."""
+            t0 = t_start
+            while True:
+                if any((t0 + h * hop) in c2c_busy for h in range(tp)):
+                    t0 += 1
+                    continue
+                jump = 0
+                if flit > 1:
+                    for h in range(n_tx):
+                        base = t0 + h * hop
+                        for c in range(base, base + flit):
+                            if c in link_busy:
+                                jump = c - base + 1  # every t0' in (t0, t0+jump) still covers cycle c
+                                break
+                        if jump:
+                            break
+                if jump:
+                    t0 += jump
+                    continue
+                for h in range(tp):
+                    c2c_busy.add(t0 + h * hop)
+                if flit > 1:
+                    for h in range(n_tx):
+                        link_busy.update(range(t0 + h * hop, t0 + h * hop + flit))
+                return t0
 
         if allreduce_mode in ("ring_stream_overlap", "ring_stream_blocking"):
             for m in range(d_tiles):
@@ -137,12 +168,7 @@ class TensorParallelSwiGLUCompiler:
                         if allreduce_mode == "ring_stream_overlap"
                         else local_compute_cycles
                     )
-                    t0 = ready_c
-                    while any((t0 + h * hop) in c2c_busy for h in range(tp)):
-                        t0 += 1
-
-                    for h in range(tp):
-                        c2c_busy.add(t0 + h * hop)
+                    t0 = place(ready_c, tp - 1)
 
                     slot_name = f"OUT_{m}"
                     for r in range(tp):
@@ -164,11 +190,7 @@ class TensorParallelSwiGLUCompiler:
                         tile_row_ready[(k * shards_per_rank + u, b)] for k in range(tp)
                     )
                     # Phase A: Reduce-Scatter
-                    t_rs = group_ready_c
-                    while any((t_rs + h * hop) in c2c_busy for h in range(tp)):
-                        t_rs += 1
-                    for h in range(tp):
-                        c2c_busy.add(t_rs + h * hop)
+                    t_rs = place(group_ready_c, tp - 1)
 
                     for r in range(tp):
                         send_m = r * shards_per_rank + u
@@ -184,11 +206,7 @@ class TensorParallelSwiGLUCompiler:
                     rs_done_c = t_rs + (tp - 1) * hop + 1
 
                     # Phase B: All-Gather
-                    t_ag = rs_done_c
-                    while any((t_ag + h * hop) in c2c_busy for h in range(tp)):
-                        t_ag += 1
-                    for h in range(tp):
-                        c2c_busy.add(t_ag + h * hop)
+                    t_ag = place(rs_done_c, tp - 1)
 
                     for r in range(tp):
                         own_k = (r + 1) % tp

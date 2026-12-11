@@ -45,19 +45,28 @@ class DeterministicLPUCompiler:
         n_tiles = n_dim // w
         d_tiles = d_dim // w
 
+        # Accumulator vreg bases for GATE / UP / DOWN rows. Legacy layout 0/16/32 only holds batch <= 16
+        # (larger batches alias GATE onto UP); widen the stride for bigger batches.
+        vstride = max(16, batch_rows)
+        v_gate, v_up, v_down = 0, vstride, 2 * vstride
+        if v_down + batch_rows > self.chip_cfg.num_vregs:
+            raise ValueError(
+                f"batch_rows={batch_rows} needs {v_down + batch_rows} VXM vregs > num_vregs={self.chip_cfg.num_vregs}"
+            )
+
         tasks = []
         for j in range(n_tiles):
             for i in range(k_tiles):
-                tasks.append(("GATE", tile_map["W_gate"][i][j], False, "MEM0", f"X_{i}", 0, i == 0, None, None))
+                tasks.append(("GATE", tile_map["W_gate"][i][j], False, "MEM0", f"X_{i}", v_gate, i == 0, None, None))
             for i in range(k_tiles):
                 post_slot = f"HID_{j}" if i == k_tiles - 1 else None
-                tasks.append(("UP", tile_map["W_up"][i][j], False, "MEM0", f"X_{i}", 16, i == 0, None, post_slot))
+                tasks.append(("UP", tile_map["W_up"][i][j], False, "MEM0", f"X_{i}", v_up, i == 0, None, post_slot))
 
         for m in range(d_tiles):
             for j in range(n_tiles):
                 emit_slot = f"OUT_{m}" if j == n_tiles - 1 else None
                 tasks.append(
-                    ("DOWN", tile_map["W_down_t"][m][j], True, "MEM1", f"HID_{j}", 32, j == 0, emit_slot, None)
+                    ("DOWN", tile_map["W_down_t"][m][j], True, "MEM1", f"HID_{j}", v_down, j == 0, emit_slot, None)
                 )
 
         ping_pong_slots = ["W_PING", "W_PONG"]
@@ -123,8 +132,8 @@ class DeterministicLPUCompiler:
                 silu_done = self.scheduler.schedule_silu_mul_to_mem1(
                     earliest_cycle=stage_done_c,
                     batch_rows=batch_rows,
-                    gate_vreg_base=0,
-                    up_vreg_base=16,
+                    gate_vreg_base=v_gate,
+                    up_vreg_base=v_up,
                     dst_mem1_slot=post_silu_slot,
                 )
                 hidden_slot_ready[post_silu_slot] = silu_done
