@@ -1,0 +1,128 @@
+
+======================================================================================================================
+[11] 4D auto-parallel planner | DeepSeek-MoE-320B-32K | 64 cards
+======================================================================================================================
+
+  A. v1.2 original (8/28/180 ns, 256/128/64 GB/s, ring hops)
+    calib: mxm_eff=0.862 overlap=0.5394 | 1680 enumerated, 1512 feasible, 3 on Pareto front
+    Pareto front (sorted by TPOT):
+      TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8            | TPOT   1.01 ms |   3943.6 tok/s | $ 5.189/1M |    59 W/card
+      TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.56 ms |   4836.7 tok/s | $ 4.232/1M |    60 W/card
+      TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   2.72 ms |   4947.0 tok/s | $ 4.137/1M |    60 W/card
+    SLA(<=2 ms) pick : TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.56 ms |   4836.7 tok/s | $ 4.232/1M |    60 W/card
+    Fixed plans:
+      Naive cross-board TP   TP=32×PP=2×CP=1×EP=1(TPm=32) | MLA FP8_E4M3 | AR1              | TPOT   6.38 ms |   1180.6 tok/s | $17.326/1M |    54 W/card
+      3D GQA-4 FP8           TP=8×PP=2×CP=4×EP=8(TPm=4) | GQA FP8_E4M3 | AR1                | TPOT   4.10 ms |   1834.1 tok/s | $11.153/1M |    54 W/card
+      v1.2 min-latency       TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8            | TPOT   1.01 ms |   3943.6 tok/s | $ 5.189/1M |    59 W/card
+      v1.2 SLA pick          TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.56 ms |   4836.7 tok/s | $ 4.232/1M |    60 W/card
+      v1.2 min-TCO           TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   2.72 ms |   4947.0 tok/s | $ 4.137/1M |    60 W/card
+      TP=8 board-only        TP=8×PP=8×CP=1×EP=8(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe   | TPOT   5.07 ms |   4386.6 tok/s | $ 4.665/1M |    57 W/card
+
+  B. ISCA'22 link params, ring hop count (params only)
+    calib: mxm_eff=0.862 overlap=0.5394 | 1680 enumerated, 1512 feasible, 3 on Pareto front
+    Pareto front (sorted by TPOT):
+      TP=8×PP=1×CP=8×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8             | TPOT   1.18 ms |   3392.0 tok/s | $ 6.033/1M |    58 W/card
+      TP=8×PP=2×CP=4×EP=16(TPm=2) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.66 ms |   4527.5 tok/s | $ 4.520/1M |    59 W/card
+      TP=8×PP=4×CP=2×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   2.82 ms |   4776.8 tok/s | $ 4.284/1M |    59 W/card
+    SLA(<=2 ms) pick : TP=8×PP=2×CP=4×EP=16(TPm=2) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.66 ms |   4527.5 tok/s | $ 4.520/1M |    59 W/card
+    Fixed plans:
+      Naive cross-board TP   TP=32×PP=2×CP=1×EP=1(TPm=32) | MLA FP8_E4M3 | AR1              | TPOT   9.94 ms |    757.6 tok/s | $26.993/1M |    52 W/card
+      3D GQA-4 FP8           TP=8×PP=2×CP=4×EP=8(TPm=4) | GQA FP8_E4M3 | AR1                | TPOT   4.32 ms |   1741.0 tok/s | $11.749/1M |    54 W/card
+      v1.2 min-latency       TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8            | TPOT   1.22 ms |   3276.0 tok/s | $ 6.246/1M |    57 W/card
+      v1.2 SLA pick          TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.66 ms |   4519.5 tok/s | $ 4.528/1M |    59 W/card
+      v1.2 min-TCO           TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   2.83 ms |   4759.7 tok/s | $ 4.300/1M |    59 W/card
+      TP=8 board-only        TP=8×PP=8×CP=1×EP=8(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe   | TPOT   5.13 ms |   4340.8 tok/s | $ 4.714/1M |    57 W/card
+
+  C. ISCA'22 link params + full-mesh hop count (Groq topology)
+    calib: mxm_eff=0.862 overlap=0.5394 | 1680 enumerated, 1512 feasible, 3 on Pareto front
+    Pareto front (sorted by TPOT):
+      TP=8×PP=1×CP=8×EP=64(TPm=1) | MLA FP8_E4M3 | Tree8             | TPOT   1.11 ms |   3589.6 tok/s | $ 5.701/1M |    59 W/card
+      TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.63 ms |   4603.0 tok/s | $ 4.446/1M |    60 W/card
+      TP=8×PP=4×CP=2×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   2.80 ms |   4813.0 tok/s | $ 4.252/1M |    59 W/card
+    SLA(<=2 ms) pick : TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.63 ms |   4603.0 tok/s | $ 4.446/1M |    60 W/card
+    Fixed plans:
+      Naive cross-board TP   TP=32×PP=2×CP=1×EP=1(TPm=32) | MLA FP8_E4M3 | AR1              | TPOT   6.62 ms |   1136.5 tok/s | $17.998/1M |    54 W/card
+      3D GQA-4 FP8           TP=8×PP=2×CP=4×EP=8(TPm=4) | GQA FP8_E4M3 | AR1                | TPOT   4.28 ms |   1757.2 tok/s | $11.641/1M |    54 W/card
+      v1.2 min-latency       TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8            | TPOT   1.12 ms |   3560.6 tok/s | $ 5.747/1M |    58 W/card
+      v1.2 SLA pick          TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   1.63 ms |   4603.0 tok/s | $ 4.446/1M |    60 W/card
+      v1.2 min-TCO           TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT   2.82 ms |   4780.4 tok/s | $ 4.281/1M |    59 W/card
+      TP=8 board-only        TP=8×PP=8×CP=1×EP=8(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe   | TPOT   5.11 ms |   4357.5 tok/s | $ 4.696/1M |    57 W/card
+  (sec_4d: 0.1s)
+
+======================================================================================================================
+[3] TP strong scaling, SwiGLU K=32 N=64 D=64 (toy size)  |  hop 12 vs 217 cycles
+======================================================================================================================
+  hop= 12  TP=1   1849 cyc  speedup  1.00x  exposedC2C=    0c
+  hop= 12  TP=2    955 cyc  speedup  1.94x  exposedC2C=   13c
+  hop= 12  TP=4    528 cyc  speedup  3.50x  exposedC2C=   37c
+  hop= 12  TP=8    376 cyc  speedup  4.92x  exposedC2C=   85c
+  hop=217  TP=1   1849 cyc  speedup  1.00x  exposedC2C=    0c
+  hop=217  TP=2   1160 cyc  speedup  1.59x  exposedC2C=  218c
+  hop=217  TP=4   1143 cyc  speedup  1.62x  exposedC2C=  652c
+  hop=217  TP=8   1811 cyc  speedup  1.02x  exposedC2C= 1520c
+  (sec_tp: 0.4s)
+
+======================================================================================================================
+[3b] TP=4 vs PP=4 frontier (4-layer SwiGLU, toy size)  |  hop 12 / 217 / 650 cycles
+======================================================================================================================
+  hop= 12  M=1 latency TP=   490c PP=  1279c -> TP=4  | M=8 tput TP= 2431.6 PP= 2352.9 tok/Mc -> TP=4
+  hop=217  M=1 latency TP=  3001c PP=  1900c -> PP=4  | M=8 tput TP=  429.2 PP= 1912.0 tok/Mc -> PP=4
+  hop=650  M=1 latency TP=  8146c PP=  3165c -> PP=4  | M=8 tput TP=  156.7 PP= 1466.5 tok/Mc -> PP=4
+  (sec_tp_vs_pp: 3.7s)
+
+======================================================================================================================
+[5] PD disaggregation (2 LPU, Seq=64)  |  hop 12 vs 217 cycles
+======================================================================================================================
+  hop= 12  colocated maxTPOT= 5034c (SLA viol 1)  ->  disagg FP8 maxTPOT= 1478c (SLA viol 0)  = 3.41x | TTFT 5034 -> 7437c | exposed KV mig 45c
+  hop=217  colocated maxTPOT= 5034c (SLA viol 1)  ->  disagg FP8 maxTPOT= 1478c (SLA viol 0)  = 3.41x | TTFT 5034 -> 7668c | exposed KV mig 276c
+  (sec_pd: 0.1s)
+
+======================================================================================================================
+[6] 2D hybrid TP x PP, 8 LPU / 2 boards (toy size)  |  (intra, inter) = (8, 160) vs (217, 650) cycles
+======================================================================================================================
+  -- intra=8 inter=160
+     Pure TP=8 x PP=1 (Cross-Rack Ring Every Layer)       1stMB=  4070c  Tput= 272.8 tok/Mc
+     Pure TP=1 x PP=8 (8-Stage Deep Pipeline)             1stMB=  9831c  Tput= 438.8 tok/Mc
+     2D Hybrid TP=2 x PP=4 (Sub-Board TP + 4-Stage PP)    1stMB=  5088c  Tput= 593.1 tok/Mc
+     2D Hybrid TP=4 x PP=2 (Board-Aligned, Unstriped)     1stMB=  2797c  Tput= 678.5 tok/Mc
+     2D Hybrid TP=4 x PP=2 (Board-Aligned + Rail-Striped) 1stMB=  2821c  Tput= 677.6 tok/Mc
+  -- intra=217 inter=650
+     Pure TP=8 x PP=1 (Cross-Rack Ring Every Layer)       1stMB= 20265c  Tput=  55.1 tok/Mc
+     Pure TP=1 x PP=8 (8-Stage Deep Pipeline)             1stMB= 11610c  Tput= 399.8 tok/Mc
+     2D Hybrid TP=2 x PP=4 (Sub-Board TP + 4-Stage PP)    1stMB=  8283c  Tput= 432.5 tok/Mc
+     2D Hybrid TP=4 x PP=2 (Board-Aligned, Unstriped)     1stMB=  8217c  Tput= 261.3 tok/Mc
+     2D Hybrid TP=4 x PP=2 (Board-Aligned + Rail-Striped) 1stMB=  8961c  Tput= 255.1 tok/Mc
+  (sec_hybrid: 29.3s)
+
+======================================================================================================================
+[7] MoE EP=4 all-to-all (toy size)  |  hop 12 vs 217 cycles
+======================================================================================================================
+  Balanced | Static Padded   | BF16    hop12=  782c  hop217= 1080c  (1.38x slower)
+  Balanced | Exact Sparse    | BF16    hop12=  782c  hop217= 1080c  (1.38x slower)
+  HotSkew  | Static Padded   | BF16    hop12= 1741c  hop217= 2088c  (1.20x slower)
+  HotSkew  | Sparse+DDR Skip | BF16    hop12= 1693c  hop217= 2066c  (1.22x slower)
+  HotSkew  | Sparse+DDR Skip | FP8     hop12= 1616c  hop217= 1932c  (1.20x slower)
+  (sec_moe: 0.8s)
+
+======================================================================================================================
+[10] Context-parallel MLA decode Seq=1024 + striped prefill (toy size)  |  hop 12 vs 217 cycles
+======================================================================================================================
+  -- hop=12
+     decode CP=1  GQA4_BF16= 41694c  MLA_FP8= 13337c  MLA self-speedup 1.00x
+     decode CP=2  GQA4_BF16= 20971c  MLA_FP8=  7167c  MLA self-speedup 1.86x
+     decode CP=4  GQA4_BF16= 10639c  MLA_FP8=  4093c  MLA self-speedup 3.26x
+     decode CP=8  GQA4_BF16=  5685c  MLA_FP8=  2649c  MLA self-speedup 5.03x
+     prefill Single-Card Causal MLA (CP=1)     60461c (1.00x)
+     prefill Contiguous Block-Ring  (CP=4)     29401c (2.06x)
+     prefill Striped Attention Ring (CP=4)     21193c (2.85x)
+  -- hop=217
+     decode CP=1  GQA4_BF16= 41694c  MLA_FP8= 13337c  MLA self-speedup 1.00x
+     decode CP=2  GQA4_BF16= 21150c  MLA_FP8=  7359c  MLA self-speedup 1.81x
+     decode CP=4  GQA4_BF16= 11174c  MLA_FP8=  4657c  MLA self-speedup 2.86x
+     decode CP=8  GQA4_BF16=  6932c  MLA_FP8=  3957c  MLA self-speedup 3.37x
+     prefill Single-Card Causal MLA (CP=1)     60461c (1.00x)
+     prefill Contiguous Block-Ring  (CP=4)     29536c (2.05x)
+     prefill Striped Attention Ring (CP=4)     21304c (2.84x)
+  (sec_cp: 17.9s)
+
+total 52.3s

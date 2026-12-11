@@ -63,6 +63,14 @@ class ClusterHardwareTopology:
     e_c2c_intra_rack_pj: float = 4.2
     e_c2c_inter_rack_pj: float = 9.5
 
+    # Collective hop-count model:
+    # - "ring" (original v1.2 behaviour): an N-way collective pays (N-1) sequential hops.
+    # - "groq_mesh": Groq ISCA'22 topology. The 8-chip node is fully connected, so an all-reduce is
+    #   reduce-scatter + all-gather = 2 direct hops; beyond a node it is the 3-stage hierarchical
+    #   all-reduce (node -> global -> node) = 3 hops (paper section 5.6). All-to-all pays the network
+    #   diameter (1 inside a node, 3 beyond) each way.
+    collective_hop_model: str = "ring"
+
     @property
     def chips_per_rack(self) -> int:
         return self.boards_per_rack * self.chips_per_board
@@ -217,6 +225,29 @@ class AutoParallel4DPlanner:
         if group_span_chips <= tp.chips_per_rack:
             return "intra-rack", tp.hop_intra_rack_cycles, tp.c2c_intra_rack_bw_gbs, tp.e_c2c_intra_rack_pj
         return "inter-rack-optical", tp.hop_inter_rack_cycles, tp.c2c_inter_rack_bw_gbs, tp.e_c2c_inter_rack_pj
+
+    def _coll_hops(self, tier: str, ring_hops: int) -> int:
+        """Sequential hops paid by one reduction collective on `tier` (see `collective_hop_model`)."""
+        if self.topo.collective_hop_model == "ring":
+            return ring_hops
+        if tier == "single":
+            return 0
+        if tier == "intra-board":
+            return min(ring_hops, 2)
+        return min(ring_hops, 3)
+
+    def _a2a_hops(self, tier: str, ep: int) -> int:
+        """Hops paid by MoE dispatch + combine all-to-all (see `collective_hop_model`)."""
+        if self.topo.collective_hop_model == "ring":
+            return max(1, int(math.ceil(math.log2(ep))) * 2)
+        diameter = {"single": 0, "intra-board": 1}.get(tier, 3)
+        return max(1, 2 * diameter)
+
+    def _bcast_hops(self, tp: int) -> int:
+        """Hops for the rail-striped PP intra-board broadcast (`tp` ranks)."""
+        if self.topo.collective_hop_model == "ring":
+            return tp - 1
+        return 1 if tp > 1 else 0
 
     def evaluate_candidate(
         self,
@@ -385,7 +416,7 @@ class AutoParallel4DPlanner:
         if tp > 1:
             tp_c2c_bytes_card = num_tp_collectives * 2.0 * ((tp - 1) / tp) * tp_msg_bytes
             t_tp_raw = num_tp_collectives * (
-                ((tp - 1) * tp_hop_c) / clk_hz + (tp_c2c_bytes_card / num_tp_collectives) / (tp_bw * 1e9)
+                (self._coll_hops(tp_tier, tp - 1) * tp_hop_c) / clk_hz + (tp_c2c_bytes_card / num_tp_collectives) / (tp_bw * 1e9)
             )
             hide = self.calib.c2c_compute_overlap_ratio if tp_tier != "inter-rack-optical" else 0.15
             t_tp_exposed_s = t_tp_raw * (1.0 - hide)
@@ -399,7 +430,7 @@ class AutoParallel4DPlanner:
             else:
                 cp_payload_elems = k_tok * q_heads_local * workload.d_v + 2 * k_tok * q_heads_local
             cp_c2c_bytes_card = ((cp - 1) / cp) * cp_payload_elems * 2.0
-            t_cp_raw = ((cp - 1) * cp_hop_c) / clk_hz + cp_c2c_bytes_card / (cp_bw * 1e9)
+            t_cp_raw = (self._coll_hops(cp_tier, cp - 1) * cp_hop_c) / clk_hz + cp_c2c_bytes_card / (cp_bw * 1e9)
             hide_cp = 0.35 if cp_tier != "inter-rack-optical" else 0.10
             t_cp_exposed_s = t_cp_raw * (1.0 - hide_cp)
         else:
@@ -408,7 +439,7 @@ class AutoParallel4DPlanner:
 
         if ep > 1 and workload.num_routed_experts > 0:
             ep_c2c_bytes_card = 2.0 * ((ep - 1) / ep) * ((k_tok * workload.top_k_experts / ep) * workload.d_model * act_elem_bytes)
-            ep_hops = max(1, int(math.ceil(math.log2(ep))) * 2)
+            ep_hops = self._a2a_hops(ep_tier, ep)
             t_ep_raw = (ep_hops * ep_hop_c) / clk_hz + ep_c2c_bytes_card / (ep_bw * 1e9)
             t_ep_exposed_s = t_ep_raw * (0.75 if ep_tier != "inter-rack-optical" else 1.0)
         else:
@@ -420,7 +451,7 @@ class AutoParallel4DPlanner:
             tpm_bytes = 2.0 * ((tp_moe - 1) / tp_moe) * (
                 max(1.0, k_tok * workload.top_k_experts / ep) * workload.d_model * act_elem_bytes
             )
-            t_tpm_raw = (num_active_expert_collectives * (tp_moe - 1) * tpm_hop_c) / clk_hz + tpm_bytes / (tpm_bw * 1e9)
+            t_tpm_raw = (num_active_expert_collectives * self._coll_hops(tpm_tier, tp_moe - 1) * tpm_hop_c) / clk_hz + tpm_bytes / (tpm_bw * 1e9)
             hide_tpm = 0.45 if tpm_tier != "inter-rack-optical" else 0.10
             t_tpm_s = t_tpm_raw * (1.0 - hide_tpm)
         else:
@@ -436,7 +467,7 @@ class AutoParallel4DPlanner:
                 pp_cross_bytes_per_card = raw_pp_handoff_bytes / tp
                 pp_intra_bcast_bytes = raw_pp_handoff_bytes * ((tp - 1) / tp)
                 t_pp_hop_s = (pp_hop_c / clk_hz + pp_cross_bytes_per_card / (pp_bw * 1e9)) + (
-                    ((tp - 1) * topo.hop_intra_board_cycles) / clk_hz
+                    (self._bcast_hops(tp) * topo.hop_intra_board_cycles) / clk_hz
                     + pp_intra_bcast_bytes / (topo.c2c_intra_board_bw_gbs * 1e9)
                 )
             else:
