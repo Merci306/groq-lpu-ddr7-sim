@@ -1,0 +1,86 @@
+
+================================================================================================================================
+[11] 4D planner energy/TCO | DeepSeek-MoE-320B-32K | 64 cards
+================================================================================================================================
+
+  A. v1.2 links + v1.2 energy   (1512 feasible, 3 Pareto)
+    Pareto  TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8            | TPOT  1.01 ms |  3943.6 tok/s | 958.79 mJ/tok |  59.1 W/card | $ 5.189/1M
+    Pareto  TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.56 ms |  4836.7 tok/s | 797.51 mJ/tok |  60.3 W/card | $ 4.232/1M
+    Pareto  TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  2.72 ms |  4947.0 tok/s | 774.70 mJ/tok |  59.9 W/card | $ 4.137/1M
+    SLA     TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.56 ms |  4836.7 tok/s | 797.51 mJ/tok |  60.3 W/card | $ 4.232/1M
+    Naive cross-board TP   TP=32×PP=2×CP=1×EP=1(TPm=32) | MLA FP8_E4M3 | AR1              | TPOT  6.38 ms |  1180.6 tok/s | 2919.13 mJ/tok |  53.8 W/card | $17.326/1M
+    3D GQA-4 FP8           TP=8×PP=2×CP=4×EP=8(TPm=4) | GQA FP8_E4M3 | AR1                | TPOT  4.10 ms |  1834.1 tok/s | 1883.93 mJ/tok |  54.0 W/card | $11.153/1M
+    v1.2 min-latency       TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8            | TPOT  1.01 ms |  3943.6 tok/s | 958.79 mJ/tok |  59.1 W/card | $ 5.189/1M
+    v1.2 SLA pick          TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.56 ms |  4836.7 tok/s | 797.51 mJ/tok |  60.3 W/card | $ 4.232/1M
+    v1.2 min-TCO           TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  2.72 ms |  4947.0 tok/s | 774.70 mJ/tok |  59.9 W/card | $ 4.137/1M
+    TP=8 board-only        TP=8×PP=8×CP=1×EP=8(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe   | TPOT  5.07 ms |  4386.6 tok/s | 836.57 mJ/tok |  57.3 W/card | $ 4.665/1M
+
+  C. ISCA'22 links (full-mesh) + v1.2 energy   (1512 feasible, 3 Pareto)
+    Pareto  TP=8×PP=1×CP=8×EP=64(TPm=1) | MLA FP8_E4M3 | Tree8             | TPOT  1.11 ms |  3589.6 tok/s | 1053.03 mJ/tok |  59.1 W/card | $ 5.701/1M
+    Pareto  TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.63 ms |  4603.0 tok/s | 829.76 mJ/tok |  59.7 W/card | $ 4.446/1M
+    Pareto  TP=8×PP=4×CP=2×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  2.80 ms |  4813.0 tok/s | 783.25 mJ/tok |  58.9 W/card | $ 4.252/1M
+    SLA     TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.63 ms |  4603.0 tok/s | 829.76 mJ/tok |  59.7 W/card | $ 4.446/1M
+    Naive cross-board TP   TP=32×PP=2×CP=1×EP=1(TPm=32) | MLA FP8_E4M3 | AR1              | TPOT  6.62 ms |  1136.5 tok/s | 3020.07 mJ/tok |  53.6 W/card | $17.998/1M
+    3D GQA-4 FP8           TP=8×PP=2×CP=4×EP=8(TPm=4) | GQA FP8_E4M3 | AR1                | TPOT  4.28 ms |  1757.2 tok/s | 1957.25 mJ/tok |  53.7 W/card | $11.641/1M
+    v1.2 min-latency       TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8            | TPOT  1.12 ms |  3560.6 tok/s | 1042.59 mJ/tok |  58.0 W/card | $ 5.747/1M
+    v1.2 SLA pick          TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.63 ms |  4603.0 tok/s | 829.76 mJ/tok |  59.7 W/card | $ 4.446/1M
+    v1.2 min-TCO           TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  2.82 ms |  4780.4 tok/s | 796.34 mJ/tok |  59.5 W/card | $ 4.281/1M
+    TP=8 board-only        TP=8×PP=8×CP=1×EP=8(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe   | TPOT  5.11 ms |  4357.5 tok/s | 841.24 mJ/tok |  57.3 W/card | $ 4.696/1M
+
+  D. ISCA'22 links (full-mesh) + sourced energy   (1512 feasible, 3 Pareto)
+    Pareto  TP=8×PP=1×CP=8×EP=64(TPm=1) | MLA FP8_E4M3 | Tree8             | TPOT  1.11 ms |  3589.6 tok/s | 1644.06 mJ/tok |  92.2 W/card | $ 5.718/1M
+    Pareto  TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.63 ms |  4603.0 tok/s | 1284.88 mJ/tok |  92.4 W/card | $ 4.459/1M
+    Pareto  TP=8×PP=4×CP=2×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  2.80 ms |  4813.0 tok/s | 1206.19 mJ/tok |  90.7 W/card | $ 4.264/1M
+    SLA     TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.63 ms |  4603.0 tok/s | 1284.88 mJ/tok |  92.4 W/card | $ 4.459/1M
+    Naive cross-board TP   TP=32×PP=2×CP=1×EP=1(TPm=32) | MLA FP8_E4M3 | AR1              | TPOT  6.62 ms |  1136.5 tok/s | 4843.93 mJ/tok |  86.0 W/card | $18.050/1M
+    3D GQA-4 FP8           TP=8×PP=2×CP=4×EP=8(TPm=4) | GQA FP8_E4M3 | AR1                | TPOT  4.28 ms |  1757.2 tok/s | 3143.37 mJ/tok |  86.3 W/card | $11.674/1M
+    v1.2 min-latency       TP=16×PP=1×CP=4×EP=32(TPm=2) | MLA FP8_E4M3 | Tree8            | TPOT  1.12 ms |  3560.6 tok/s | 1631.17 mJ/tok |  90.7 W/card | $ 5.764/1M
+    v1.2 SLA pick          TP=8×PP=2×CP=4×EP=32(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  1.63 ms |  4603.0 tok/s | 1284.88 mJ/tok |  92.4 W/card | $ 4.459/1M
+    v1.2 min-TCO           TP=4×PP=4×CP=4×EP=16(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe  | TPOT  2.82 ms |  4780.4 tok/s | 1221.08 mJ/tok |  91.2 W/card | $ 4.293/1M
+    TP=8 board-only        TP=8×PP=8×CP=1×EP=8(TPm=1) | MLA FP8_E4M3 | Tree8+RailStripe   | TPOT  5.11 ms |  4357.5 tok/s | 1285.35 mJ/tok |  87.5 W/card | $ 4.708/1M
+
+================================================================================================================================
+[11b] One-at-a-time sensitivity on the SLA plan TP=8 x PP=2 x CP=4 x EP=32, MLA FP8, Tree8+RailStripe (from profile C)
+================================================================================================================================
+  baseline (profile C)                   | 829.76 mJ/tok ( 1.00x) |  59.7 W/card | $ 4.446/1M
+  MAC energy 0.35/0.22 -> 0.295/0.225    | 831.86 mJ/tok ( 1.00x) |  59.8 W/card | $ 4.446/1M
+  SRAM 0.45 -> 1.06 pJ/B                 | 837.85 mJ/tok ( 1.01x) |  60.3 W/card | $ 4.446/1M
+  GDDR7 11.5 -> 36 pJ/B                  | 965.22 mJ/tok ( 1.16x) |  69.4 W/card | $ 4.450/1M
+  C2C 1.8/4.2/9.5 -> 64/64/416 pJ/B      | 833.33 mJ/tok ( 1.00x) |  59.9 W/card | $ 4.446/1M
+  static 48 -> 70 W                      | 1135.65 mJ/tok ( 1.37x) |  81.7 W/card | $ 4.455/1M
+  all sourced (profile D)                | 1284.88 mJ/tok ( 1.55x) |  92.4 W/card | $ 4.459/1M
+
+================================================================================================================================
+[8] Speculative decode energy/TCO (32-layer scale)  |  v1.2 energy vs sourced energy
+================================================================================================================================
+  mode                                           | prof  |  mJ/tok | board W |  DDR7% | core+SRAM% | static% |  capex$ |   opex$ |    $/1M
+  Autoregressive B=1  | BF16     | No Draft      | v1.2  |    34.4 |   138.7 |  58.4% |       7.0% |   34.6% |   0.079 |  0.0010 |   0.080
+  Autoregressive B=1  | FP8_E4M3 | SXM Dequant   | v1.2  |    21.0 |   118.1 |  47.8% |      11.5% |   40.6% |   0.056 |  0.0006 |   0.057
+  Speculative Chain-4 | BF16     | Linear Draft  | v1.2  |    13.1 |   147.9 |  53.6% |      14.0% |   32.5% |   0.028 |  0.0004 |   0.029
+  Speculative Tree-8  | BF16     | 8-Bit TreeMask | v1.2  |    12.2 |   153.5 |  48.3% |      20.4% |   31.3% |   0.025 |  0.0003 |   0.026
+  Speculative Tree-8  | FP8_E4M3 | TreeMask + FP8 | v1.2  |     8.3 |   119.5 |  35.3% |      24.5% |   40.2% |   0.022 |  0.0002 |   0.022
+  Autoregressive B=1  | BF16     | No Draft      | real  |    85.6 |   311.0 |  73.4% |       4.1% |   22.5% |   0.088 |  0.0024 |   0.090
+  Autoregressive B=1  | FP8_E4M3 | SXM Dequant   | real  |    48.9 |   247.7 |  64.3% |       7.5% |   28.3% |   0.063 |  0.0014 |   0.064
+  Speculative Chain-4 | BF16     | Linear Draft  | real  |    31.1 |   316.4 |  70.5% |       7.3% |   22.1% |   0.031 |  0.0009 |   0.032
+  Speculative Tree-8  | BF16     | 8-Bit TreeMask | real  |    27.5 |   312.2 |  66.9% |      10.6% |   22.4% |   0.028 |  0.0008 |   0.029
+  Speculative Tree-8  | FP8_E4M3 | TreeMask + FP8 | real  |    17.3 |   224.1 |  53.1% |      15.7% |   31.2% |   0.025 |  0.0005 |   0.025
+
+================================================================================================================================
+[9] GQA-4 vs MLA long-context energy (Seq=64 / 512)  |  v1.2 energy vs sourced energy
+================================================================================================================================
+  v1.2  Seq=  64 GQA-4 (8Q:2KV)       | BF16              |   22.1 mJ/tok | $ 0.063/1M
+  v1.2  Seq=  64 GQA-4 (8Q:2KV)       | FP8_E4M3          |   13.0 mJ/tok | $ 0.039/1M
+  v1.2  Seq=  64 MLA Absorbed (Dc=16) | BF16              |   17.0 mJ/tok | $ 0.051/1M
+  v1.2  Seq=  64 MLA Absorbed (Dc=16) | FP8_E4M3          |   11.1 mJ/tok | $ 0.037/1M
+  v1.2  Seq= 512 GQA-4 (8Q:2KV)       | BF16              |   90.6 mJ/tok | $ 0.248/1M
+  v1.2  Seq= 512 GQA-4 (8Q:2KV)       | FP8_E4M3          |   54.2 mJ/tok | $ 0.157/1M
+  v1.2  Seq= 512 MLA Absorbed (Dc=16) | BF16              |   39.6 mJ/tok | $ 0.108/1M
+  v1.2  Seq= 512 MLA Absorbed (Dc=16) | FP8_E4M3          |   28.5 mJ/tok | $ 0.094/1M
+  real  Seq=  64 GQA-4 (8Q:2KV)       | BF16              |   51.6 mJ/tok | $ 0.070/1M
+  real  Seq=  64 GQA-4 (8Q:2KV)       | FP8_E4M3          |   28.9 mJ/tok | $ 0.043/1M
+  real  Seq=  64 MLA Absorbed (Dc=16) | BF16              |   38.1 mJ/tok | $ 0.057/1M
+  real  Seq=  64 MLA Absorbed (Dc=16) | FP8_E4M3          |   23.3 mJ/tok | $ 0.042/1M
+  real  Seq= 512 GQA-4 (8Q:2KV)       | BF16              |  208.4 mJ/tok | $ 0.278/1M
+  real  Seq= 512 GQA-4 (8Q:2KV)       | FP8_E4M3          |  118.4 mJ/tok | $ 0.177/1M
+  real  Seq= 512 MLA Absorbed (Dc=16) | BF16              |   84.2 mJ/tok | $ 0.121/1M
+  real  Seq= 512 MLA Absorbed (Dc=16) | FP8_E4M3          |   56.1 mJ/tok | $ 0.105/1M
